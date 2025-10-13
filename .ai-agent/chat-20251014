@@ -1,0 +1,7 @@
+Session hour: 14:00-15:00
+
+- Investigated Google OAuth redirect errors on iOS simulator; moved auth flow to Expo Auth Proxy.
+- Added explicit auth environment handling via `EXPO_PUBLIC_AUTH_ENV` and owner slug defaults.
+- Adjusted auth hook to force proxy client ID paths, refined redirect handling, and instrumented logs.
+- Coordinated Google Cloud console updates (redirect URIs, client IDs) and debugging steps.
+- Current status: proxy returns correct redirect; further testing continues to confirm token exchange.

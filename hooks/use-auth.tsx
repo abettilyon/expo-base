@@ -178,12 +178,6 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
   );
 
   useEffect(() => {
-    if (request?.redirectUri) {
-      console.log('redirectUri', request.redirectUri);
-    }
-  }, [request?.redirectUri]);
-
-  useEffect(() => {
     let isMounted = true;
 
     SecureStore.getItemAsync(STORAGE_KEY)
@@ -232,7 +226,6 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
       const result = await promptAsync({ useProxy } as AuthRequestPromptOptions & {
         useProxy: boolean;
       });
-      console.log('Google result', result);
 
       if (result.type !== 'success' || !result.authentication?.accessToken) {
         if (result.type === 'error') {
@@ -245,7 +238,6 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
       setUser(profile);
       await SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(profile));
     } catch (signInError) {
-      console.error('Google sign-in threw', signInError);
       setError(signInError instanceof Error ? signInError.message : 'Google sign-in failed.');
     } finally {
       setIsAuthenticating(false);
