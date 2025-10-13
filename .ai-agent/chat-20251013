@@ -1,0 +1,9 @@
+# Chat Summary (2025-10-13)
+
+**Session hour:** 10h
+
+- Implemented Google authentication using `expo-auth-session` and `expo-secure-store`; created `hooks/use-auth.tsx`, wrapped router with `AuthProvider`, and updated `app/(tabs)/index.tsx` for login/logout UI.
+- Added supporting docs: README instructions for Google OAuth env vars, `.env.example` template, and `CHANGELOG.md` tracking major changes.
+- Guided setup of Google Cloud OAuth: consent screen configuration, creating Web/iOS/Android/Expo client IDs, environment variable usage, and handling bundle/package identifiers (`net.bettilyon.guideapp`).
+- Discussed Expo platform integration (EAS Update, publishing workflow) and Bitbucket Git push troubleshooting (SSH vs HTTPS, API tokens).
+- Captured Expo config updates in `app.json` (bundle/package identifiers) and provided ongoing instructions for managing Android SHA-1 fingerprints when ready.
