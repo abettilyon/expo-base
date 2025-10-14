@@ -1,0 +1,11 @@
+Session hour: 23:05
+
+**Highlights**
+- Added TestFlight and preview jobs to GitHub Actions, including manual `workflow_dispatch`, env wiring for Apple credentials, and OTA update documentation.
+- Switched back to JSON-based EAS config, configured OTA channels (`development`, `preview`, `release`), and updated README with OTA workflow guidance.
+- Resolved Expo doctor warnings by removing local `eas-cli` dependency and pinning `@types/jest` to 29.5.14.
+- Adjusted CI to use globally installed `eas` binaries and renamed submit profile to `release` for consistency.
+
+**Follow-ups**
+- Create EAS channels once: `npx eas channel:create preview --branch preview`, `npx eas channel:create release --branch release` (and optionally `development`).
+- Consider automating OTA publishes with a future GitHub Action once the manual flow is validated.
