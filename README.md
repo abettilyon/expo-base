@@ -1,6 +1,11 @@
-# Welcome to your Expo app 👋
+# GuideApp 👋
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+
+This is a POC application to learn expo and react native.  
+
+The goal of this project is have a fully producionized pipeline setup to support IOS, Android and web that can be built upon for future app ideas.
+
 
 ## Get started
 
@@ -41,7 +46,8 @@ Add the following repository secrets before enabling the production steps:
 - `EAS_TOKEN` — generated via `eas token:create` for the Expo/EAS account.
 - `APPLE_ID` — Apple developer account email used for App Store Connect submissions.
 - `APPLE_APP_SPECIFIC_PASSWORD` — app-specific password tied to the Apple ID.
-- `ASC_APP_IDENTIFIER` — App Store Connect bundle identifier (e.g., `com.example.app`).
+- `APPLE_TEAM_ID` — 10-character Apple Team identifier for the membership used to sign.
+- `APPLE_APP_IDENTIFIER` — App Store Connect bundle identifier (e.g., `com.example.app`).
 
 Additional Apple credentials (team ID, key ID, etc.) can be declared as needed in the workflow once we finalize how we authenticate with App Store Connect. All jobs export `EXPO_NO_INTERACTIVE=1` to guarantee non-interactive CLI runs.
 
