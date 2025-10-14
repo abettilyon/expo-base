@@ -16,6 +16,22 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npx expo start
    ```
 
+## Quick command reference
+
+- Launch iOS simulator (Expo Router entry): `npm run ios`
+- Launch Android emulator: `npm run android`
+- Connect a physical device/dev client build: `npx expo start --dev-client`
+- Build an internal preview release (standalone, no USB): `npx eas build --profile preview --platform ios`
+- Build a TestFlight-ready binary: `npx eas build --profile testflight --platform ios`
+- Run quality checks before commits: `npm run ci`
+
+### Run on a physical device (dev client)
+
+- Connect the device via USB and trust the computer (enable USB debugging on Android).
+- Build and install the dev client: iOS `npx expo run:ios --device "<Your Device Name>"`, Android `npx expo run:android`.
+- Start Metro with `npx expo start --dev-client`, then open the app by scanning the QR code or selecting the device from the CLI prompt.
+- Re-run the `expo run:*` command whenever native code or SDK versions change; JS-only updates just need Metro to reload.
+
 In the output, you'll find options to open the app in a
 
 - [development build](https://docs.expo.dev/develop/development-builds/introduction/)

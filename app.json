@@ -5,12 +5,18 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "pocguideapp",
+    "scheme": [
+      "pocguideapp",
+      "com.googleusercontent.apps.112152355629-bfkudq6lake9pbrueucbutph2j9f0evt"
+    ],
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "net.bettilyon.guideapp"
+      "bundleIdentifier": "net.bettilyon.guideapp",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "net.bettilyon.guideapp",

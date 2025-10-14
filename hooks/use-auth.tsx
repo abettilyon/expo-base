@@ -1,4 +1,12 @@
 import {
+  type AuthRequestPromptOptions,
+  type AuthSessionRedirectUriOptions,
+} from 'expo-auth-session';
+import * as Google from 'expo-auth-session/providers/google';
+import Constants from 'expo-constants';
+import * as SecureStore from 'expo-secure-store';
+import * as WebBrowser from 'expo-web-browser';
+import {
   PropsWithChildren,
   createContext,
   useCallback,
@@ -8,14 +16,6 @@ import {
   useState,
 } from 'react';
 import { Platform } from 'react-native';
-import Constants from 'expo-constants';
-import * as SecureStore from 'expo-secure-store';
-import * as WebBrowser from 'expo-web-browser';
-import * as Google from 'expo-auth-session/providers/google';
-import {
-  type AuthRequestPromptOptions,
-  type AuthSessionRedirectUriOptions,
-} from 'expo-auth-session';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -124,9 +124,49 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
   // is obvious to anyone configuring the project.
   const authEnvironment = useMemo(parseAuthEnvironment, []);
 
+  const appOwnership = Constants.appOwnership ?? 'standalone';
+
+  const getReversedClientId = useCallback((clientId?: string) => {
+    const suffix = '.apps.googleusercontent.com';
+    if (!clientId || !clientId.endsWith(suffix)) {
+      return null;
+    }
+    return `com.googleusercontent.apps.${clientId.replace(suffix, '')}`;
+  }, []);
+
   // Only use the Expo Auth Proxy when we explicitly ask for the "local" env and
   // we're running on a native platform (the proxy is not needed on web).
-  const useProxy = authEnvironment === 'local' && Platform.OS !== 'web';
+  const useProxy =
+    authEnvironment === 'local' && Platform.OS !== 'web' && appOwnership === 'expo';
+
+  const iosRedirectScheme = useMemo(
+    () => getReversedClientId(clientConfig.iosClientId),
+    [clientConfig.iosClientId, getReversedClientId]
+  );
+  const androidRedirectScheme = useMemo(
+    () => getReversedClientId(clientConfig.androidClientId),
+    [clientConfig.androidClientId, getReversedClientId]
+  );
+
+  const logDebug = useCallback(
+    (message: string, extra?: Record<string, unknown>) => {
+      const summary = {
+        env: authEnvironment,
+        platform: Platform.OS,
+        ownership: appOwnership,
+        useProxy,
+        ...extra,
+      };
+      console.log(`[auth] ${message}`, summary);
+    },
+    [appOwnership, authEnvironment, useProxy]
+  );
+
+  useEffect(() => {
+    if (authEnvironment === 'local' && appOwnership !== 'expo' && Platform.OS !== 'web') {
+      logDebug('Auth proxy disabled because app is not running in Expo Go');
+    }
+  }, [appOwnership, authEnvironment, logDebug]);
 
   // These values build the proxy URL (https://auth.expo.io/@owner/slug).
   // Falling back keeps things working even if the optional env variables
@@ -144,12 +184,24 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
       };
     }
 
+    if (Platform.OS === 'ios' && iosRedirectScheme) {
+      return {
+        native: `${iosRedirectScheme}:/oauthredirect`,
+      };
+    }
+
+    if (Platform.OS === 'android' && androidRedirectScheme) {
+      return {
+        native: `${androidRedirectScheme}:/oauthredirect`,
+      };
+    }
+
     return {
       // Standalone builds use the app scheme registered in app.json.
       scheme: 'pocguideapp',
       native: 'pocguideapp://redirect',
     };
-  }, [expoSlug, ownerSegment, useProxy]);
+  }, [androidRedirectScheme, expoSlug, iosRedirectScheme, ownerSegment, useProxy]);
 
   // Build the Google auth request in a single memoized object so tests and lint tools can
   // clearly see which client ID is used for each runtime mode.
@@ -166,9 +218,8 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
       webClientId,
       iosClientId: useProxy ? undefined : iosClientId,
       androidClientId: useProxy ? undefined : androidClientId,
-      clientId: useProxy ? expoClientId : clientId,
+      clientId: useProxy ? expoClientId : undefined,
       scopes: ['openid', 'profile', 'email'],
-      responseType: 'token' as const,
     };
   }, [clientConfig, useProxy]);
 
@@ -176,6 +227,17 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
     requestConfig,
     redirectUriOptions as RedirectUriOptions
   );
+
+  useEffect(() => {
+    logDebug('Initialized Google auth request', {
+      hasWebClientId: !!requestConfig.webClientId,
+      hasIosClientId: !!requestConfig.iosClientId,
+      hasAndroidClientId: !!requestConfig.androidClientId,
+      hasExpoClientId: !!clientConfig.expoClientId,
+      effectiveClientId: requestConfig.clientId ?? requestConfig.iosClientId ?? requestConfig.webClientId,
+      redirectConfig: redirectUriOptions,
+    });
+  }, [clientConfig, logDebug, redirectUriOptions, requestConfig]);
 
   useEffect(() => {
     let isMounted = true;
@@ -221,10 +283,39 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
 
     setIsAuthenticating(true);
     setError(null);
+    logDebug('Starting Google sign-in', {
+      hasRequest: !!request,
+      promptRedirectUri: request?.redirectUri,
+    });
 
     try {
+      if (request) {
+        try {
+          const config = await request.getAuthRequestConfigAsync();
+          logDebug('Resolved Google auth request config', {
+            resolvedClientId: config.clientId,
+            resolvedRedirectUri: config.redirectUri,
+            responseType: config.responseType,
+            scopeCount: config.scopes?.length ?? 0,
+            extraParams: config.extraParams,
+          });
+          if (request.url) {
+            logDebug('Preloaded Google auth URL', { url: request.url });
+          }
+        } catch (configError) {
+          logDebug('Failed to inspect auth request config', {
+            message: configError instanceof Error ? configError.message : configError,
+          });
+        }
+      }
+
       const result = await promptAsync({ useProxy } as AuthRequestPromptOptions & {
         useProxy: boolean;
+      });
+      logDebug('Received Google sign-in result', {
+        type: result.type,
+        error: result.type === 'error' ? result.error : undefined,
+        accessToken: result.authentication?.accessToken ? 'present' : 'missing',
       });
 
       if (result.type !== 'success' || !result.authentication?.accessToken) {
@@ -238,11 +329,14 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
       setUser(profile);
       await SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(profile));
     } catch (signInError) {
+      logDebug('Google sign-in threw', {
+        message: signInError instanceof Error ? signInError.message : signInError,
+      });
       setError(signInError instanceof Error ? signInError.message : 'Google sign-in failed.');
     } finally {
       setIsAuthenticating(false);
     }
-  }, [clientConfig, promptAsync, request, useProxy]);
+  }, [clientConfig, logDebug, promptAsync, request, useProxy]);
 
   const signOut = useCallback(async () => {
     setError(null);
