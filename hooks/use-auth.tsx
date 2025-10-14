@@ -1,6 +1,8 @@
 import {
   type AuthRequestPromptOptions,
   type AuthSessionRedirectUriOptions,
+  type AuthSessionResult,
+  exchangeCodeAsync,
 } from 'expo-auth-session';
 import * as Google from 'expo-auth-session/providers/google';
 import Constants from 'expo-constants';
@@ -13,6 +15,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { Platform } from 'react-native';
@@ -223,10 +226,16 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
     };
   }, [clientConfig, useProxy]);
 
-  const [request, , promptAsync] = Google.useAuthRequest(
+  const [request, response, promptAsync] = Google.useAuthRequest(
     requestConfig,
     redirectUriOptions as RedirectUriOptions
   );
+
+  const latestResponseRef = useRef<AuthSessionResult | null>(null);
+
+  useEffect(() => {
+    latestResponseRef.current = response;
+  }, [response]);
 
   useEffect(() => {
     logDebug('Initialized Google auth request', {
@@ -238,6 +247,38 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
       redirectConfig: redirectUriOptions,
     });
   }, [clientConfig, logDebug, redirectUriOptions, requestConfig]);
+
+  const waitForAuthentication = useCallback(
+    async (initialResult: AuthSessionResult): Promise<AuthSessionResult> => {
+      if (initialResult.type !== 'success') {
+        return initialResult;
+      }
+
+      if (initialResult.authentication?.accessToken) {
+        return initialResult;
+      }
+
+      const timeoutMs = 5000;
+      const pollIntervalMs = 100;
+      const start = Date.now();
+
+      while (Date.now() - start < timeoutMs) {
+        const current = latestResponseRef.current;
+        if (current) {
+          if (current.type === 'error') {
+            return current;
+          }
+          if (current.type === 'success' && current.authentication?.accessToken) {
+            return current;
+          }
+        }
+        await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+      }
+
+      return latestResponseRef.current ?? initialResult;
+    },
+    []
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -316,16 +357,62 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
         type: result.type,
         error: result.type === 'error' ? result.error : undefined,
         accessToken: result.authentication?.accessToken ? 'present' : 'missing',
+        params: result.params,
       });
 
-      if (result.type !== 'success' || !result.authentication?.accessToken) {
-        if (result.type === 'error') {
-          setError(result.error?.message ?? 'Google sign-in failed.');
+      const finalResult = await waitForAuthentication(result);
+      logDebug('Resolved final Google auth result', {
+        type: finalResult.type,
+        accessToken:
+          finalResult.authentication?.accessToken || finalResult.params?.access_token
+            ? 'present'
+            : 'missing',
+        hasCode: !!finalResult.params?.code,
+      });
+
+      if (finalResult.type !== 'success') {
+        if (finalResult.type === 'error') {
+          setError(finalResult.error?.message ?? 'Google sign-in failed.');
         }
         return;
       }
 
-      const profile = await fetchGoogleProfile(result.authentication.accessToken);
+      let accessToken =
+        finalResult.authentication?.accessToken ?? finalResult.params?.access_token;
+
+      if (!accessToken && finalResult.params?.code && request) {
+        try {
+          const config = await request.getAuthRequestConfigAsync();
+          const tokenResponse = await exchangeCodeAsync(
+            {
+              clientId: config.clientId,
+              code: finalResult.params.code,
+              redirectUri: config.redirectUri,
+              extraParams: {
+                code_verifier: request.codeVerifier ?? '',
+              },
+            },
+            Google.discovery
+          );
+          accessToken = tokenResponse.accessToken;
+          logDebug('Exchanged auth code for access token', {
+            receivedAccessToken: !!accessToken,
+          });
+        } catch (exchangeError) {
+          logDebug('Failed to exchange auth code', {
+            message: exchangeError instanceof Error ? exchangeError.message : exchangeError,
+          });
+          setError('Google sign-in failed while exchanging the authorization code.');
+          return;
+        }
+      }
+
+      if (!accessToken) {
+        setError('Google sign-in did not return an access token.');
+        return;
+      }
+
+      const profile = await fetchGoogleProfile(accessToken);
       setUser(profile);
       await SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(profile));
     } catch (signInError) {
@@ -336,7 +423,7 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
     } finally {
       setIsAuthenticating(false);
     }
-  }, [clientConfig, logDebug, promptAsync, request, useProxy]);
+  }, [clientConfig, logDebug, promptAsync, request, useProxy, waitForAuthentication]);
 
   const signOut = useCallback(async () => {
     setError(null);
