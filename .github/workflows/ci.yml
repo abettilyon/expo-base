@@ -59,10 +59,10 @@ jobs:
           EXPO_APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           EXPO_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_IDENTIFIER: ${{ secrets.APPLE_APP_IDENTIFIER }}
-        run: npx eas build --profile testflight --platform ios --non-interactive
+        run: eas build --profile testflight --platform ios --non-interactive
 
       - name: Submit build to App Store Connect
-        run: npx eas submit --platform ios --profile testflight --non-interactive --id "${APPLE_APP_IDENTIFIER}"
+        run: eas submit --platform ios --profile testflight --non-interactive --id "${APPLE_APP_IDENTIFIER}"
         env:
           EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
@@ -95,7 +95,7 @@ jobs:
           expo-cache: true
 
       - name: Build iOS preview binary
-        run: npx eas build --profile preview --platform ios --non-interactive
+        run: eas build --profile preview --platform ios --non-interactive
         env:
           EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
 
