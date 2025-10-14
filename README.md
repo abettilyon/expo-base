@@ -20,7 +20,7 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
 
 - Launch iOS simulator (Expo Router entry): `npm run ios`
 - Launch Android emulator: `npm run android`
-- Connect a physical device/dev client build: `npx expo start --dev-client`
+- Connect a physical device/dev client build: `npx expo start --dev-client` on a specific device `--device "Allen’s iPhone"`
 - Build an internal preview release (standalone, no USB): `npx eas build --profile preview --platform ios`
 - Build a TestFlight-ready binary: `npx eas build --profile testflight --platform ios`
 - Run quality checks before commits: `npm run ci`

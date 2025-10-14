@@ -55,6 +55,17 @@ type RedirectUriOptions = Partial<AuthSessionRedirectUriOptions> & {
   projectNameForProxy?: string;
 };
 
+type SuccessAuthResult = AuthSessionResult & {
+  type: 'success';
+  params: Record<string, string>;
+  authentication: {
+    accessToken?: string | null;
+  } | null;
+};
+
+const isSuccessResult = (result: AuthSessionResult): result is SuccessAuthResult =>
+  result.type === 'success';
+
 const parseAuthEnvironment = (): AuthEnvironment => {
   const envValue = process.env.EXPO_PUBLIC_AUTH_ENV?.toLowerCase();
 
@@ -353,24 +364,28 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
       const result = await promptAsync({ useProxy } as AuthRequestPromptOptions & {
         useProxy: boolean;
       });
+      const resultIsSuccess = isSuccessResult(result);
       logDebug('Received Google sign-in result', {
         type: result.type,
         error: result.type === 'error' ? result.error : undefined,
-        accessToken: result.authentication?.accessToken ? 'present' : 'missing',
-        params: result.params,
+        accessToken:
+          resultIsSuccess && result.authentication?.accessToken ? 'present' : 'missing',
+        params: resultIsSuccess ? result.params : undefined,
       });
 
       const finalResult = await waitForAuthentication(result);
+      const successResult = isSuccessResult(finalResult) ? finalResult : undefined;
       logDebug('Resolved final Google auth result', {
         type: finalResult.type,
         accessToken:
-          finalResult.authentication?.accessToken || finalResult.params?.access_token
+          successResult &&
+          (successResult.authentication?.accessToken || successResult.params?.access_token)
             ? 'present'
             : 'missing',
-        hasCode: !!finalResult.params?.code,
+        hasCode: successResult ? !!successResult.params?.code : false,
       });
 
-      if (finalResult.type !== 'success') {
+      if (!successResult) {
         if (finalResult.type === 'error') {
           setError(finalResult.error?.message ?? 'Google sign-in failed.');
         }
@@ -378,15 +393,15 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
       }
 
       let accessToken =
-        finalResult.authentication?.accessToken ?? finalResult.params?.access_token;
+        successResult.authentication?.accessToken ?? successResult.params?.access_token;
 
-      if (!accessToken && finalResult.params?.code && request) {
+      if (!accessToken && successResult.params?.code && request) {
         try {
           const config = await request.getAuthRequestConfigAsync();
           const tokenResponse = await exchangeCodeAsync(
             {
               clientId: config.clientId,
-              code: finalResult.params.code,
+              code: successResult.params.code,
               redirectUri: config.redirectUri,
               extraParams: {
                 code_verifier: request.codeVerifier ?? '',
