@@ -96,7 +96,8 @@ jobs:
           EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
 
       - name: TODO notify registered devices
-        run: echo "TODO: Distribute preview build link to registered device owners."
+        run: |
+          echo 'TODO: Distribute preview build link to registered device owners.'
 
   android_pipeline:
     name: Android Deployment (stub)
@@ -105,7 +106,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Placeholder
-        run: echo "TODO: Implement Android build and distribution workflow."
+        run: |
+          echo 'TODO: Implement Android build and distribution workflow.'
 
   web_pipeline:
     name: Web Deployment (stub)
@@ -114,4 +116,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Placeholder
-        run: echo "TODO: Implement web deployment workflow."
+        run: |
+          echo 'TODO: Implement web deployment workflow.'
