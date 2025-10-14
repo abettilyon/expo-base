@@ -62,7 +62,7 @@ jobs:
         run: npx eas build --profile testflight --platform ios --non-interactive
 
       - name: Submit build to App Store Connect
-        run: npx eas submit --platform ios --profile production --non-interactive --id "${APPLE_APP_IDENTIFIER}"
+        run: npx eas submit --platform ios --profile testflight --non-interactive --id "${APPLE_APP_IDENTIFIER}"
         env:
           EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
