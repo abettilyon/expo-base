@@ -49,6 +49,8 @@ Add the following repository secrets before enabling the production steps:
 - `APPLE_TEAM_ID` — 10-character Apple Team identifier for the membership used to sign.
 - `APPLE_APP_IDENTIFIER` — App Store Connect bundle identifier (e.g., `com.example.app`).
 
+After Apple credentials change (new certificate, profile, or account), run `npx eas credentials:configure-build --platform ios --profile testflight` locally to revalidate them; once they succeed, non-interactive GitHub Actions builds can reuse the stored credentials until they expire.
+
 Additional Apple credentials (team ID, key ID, etc.) can be declared as needed in the workflow once we finalize how we authenticate with App Store Connect. All jobs export `EXPO_NO_INTERACTIVE=1` to guarantee non-interactive CLI runs.
 
 Run `npm run ci` locally and kick off the relevant `eas build` command before merging to ensure parity with CI behavior.
