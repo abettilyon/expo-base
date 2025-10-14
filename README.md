@@ -28,7 +28,7 @@ The goal of this project is have a fully producionized pipeline setup to support
 - Connect a physical device/dev client build: `npx expo start --dev-client` on a specific device `--device "Allen’s iPhone"`
 - Build an internal preview release (standalone, no USB): `npx eas build --profile preview --platform ios`
 - Build a TestFlight-ready binary: `npx eas build --profile testflight --platform ios`
-- Submit latest iOS build to TestFlight: `npx eas submit --platform ios --profile production --latest --id <apple-app-id>`
+- Submit latest iOS build to TestFlight: `npx eas submit --platform ios --profile release --latest --id <apple-app-id>`
 - Run quality checks before commits: `npm run ci`
 
 ## CI/CD
@@ -36,7 +36,7 @@ The goal of this project is have a fully producionized pipeline setup to support
 GitHub Actions orchestrates builds from `.github/workflows/ci.yml` and mirrors our branching strategy.
 
 - **All branches** trigger the `checks` job, which runs `npm run ci` (lint, typecheck, and tests) on Ubuntu using Node.js 20.
-- **`main` pushes** run the `ios_testflight` job. It signs in to Expo with `EAS_TOKEN`, executes `eas build --profile testflight --platform ios`, and submits the artifact to App Store Connect via `eas submit --platform ios --profile production`.
+- **`main` pushes** run the `ios_testflight` job. It signs in to Expo with `EAS_TOKEN`, executes `eas build --profile testflight --platform ios`, and submits the artifact to App Store Connect via `eas submit --platform ios --profile release`.
 - **Feature branch pushes** (any branch except `main`) run the `ios_preview` job. It performs `eas build --profile preview --platform ios` and leaves a TODO step to fan out the download link to registered devices.
 - **Android** and **Web** pipelines are stubbed jobs today; they depend on the quality checks and echo a TODO so we can bolt on platform-specific steps without reshaping the workflow later.
 
