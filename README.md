@@ -30,6 +30,8 @@ The goal of this project is have a fully producionized pipeline setup to support
 - Build a TestFlight-ready binary: `npx eas build --profile testflight --platform ios`
 - Submit latest iOS build to TestFlight: `npx eas submit --platform ios --profile release --latest --id <apple-app-id>`
 - Run quality checks before commits: `npm run ci`
+- Publish an OTA update to the preview channel: `npx eas update --branch preview --message "Describe the change"`
+- Publish an OTA update to the release channel: `npx eas update --branch release --message "Describe the change"`
 
 ## CI/CD
 
@@ -55,6 +57,14 @@ After Apple credentials change (new certificate, profile, or account), run `npx 
 Additional Apple credentials (team ID, key ID, etc.) can be declared as needed in the workflow once we finalize how we authenticate with App Store Connect. All jobs export `EXPO_NO_INTERACTIVE=1` to guarantee non-interactive CLI runs.
 
 Run `npm run ci` locally and kick off the relevant `eas build` command before merging to ensure parity with CI behavior.
+
+### Over-the-air updates
+
+- Build profiles now target EAS Update channels (`development`, `preview`, `release`). The preview job uses the `preview` channel; TestFlight/production builds use the shared `release` channel.
+- On first use, create the channels (one time): `npx eas channel:create preview --branch preview` and `npx eas channel:create release --branch release` (add a `development` channel if you want OTA updates for dev clients). These commands must be run locally with `EAS_TOKEN` available.
+- OTA publishing flow: run `npx eas update --branch <preview|release|development> --message "short description"`; devices built from the matching profile download the new bundle automatically. Only publish JS/asset changes—native code still requires a new binary.
+- OTA pushes are manual for now. Trigger the command locally after merging or finishing validation on the target branch. We can automate this with GitHub Actions later if we decide to add an “EAS Update” workflow.
+- If you ever want to disable OTA updates entirely, remove the `updates.url` block from `app.json` and delete the channel mappings from `eas.json`.
 
 ### Run on a physical device (dev client)
 
