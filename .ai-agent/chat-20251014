@@ -1,7 +1,21 @@
-Session hour: 14:00-15:00
+Session hour: 10:16
 
-- Investigated Google OAuth redirect errors on iOS simulator; moved auth flow to Expo Auth Proxy.
-- Added explicit auth environment handling via `EXPO_PUBLIC_AUTH_ENV` and owner slug defaults.
-- Adjusted auth hook to force proxy client ID paths, refined redirect handling, and instrumented logs.
-- Coordinated Google Cloud console updates (redirect URIs, client IDs) and debugging steps.
-- Current status: proxy returns correct redirect; further testing continues to confirm token exchange.
+**Highlights**
+- Aligned on using Expo CLI tasks, added VS Code launch/task templates.
+- Investigated theme differences (web dark vs. iOS light) and explained color scheme logic.
+- Clarified Expo CLI vs git, EAS setup for preview/TestFlight, and internal distribution workflow.
+- Added quick command reference and physical-device instructions to README.md.
+- Deep-dived Expo AuthSession vs google-signin; enhanced Google auth flow with detailed logging.
+- Diagnosed redirect failures, updated OAuth redirect handling, auto-detection, and manual code exchange fallback.
+- Updated `eas.json` with `testflight` profile and `app.json` scheme configuration.
+
+**Decisions**
+- Keep `expo-auth-session/providers/google` for Expo-managed workflow.
+- Use native reversed client ID scheme for Google OAuth in dev clients/standalone builds.
+- Maintain both internal (`preview`) and store (`testflight`) build profiles.
+- Drop `EXPO_PUBLIC_AUTH_ENV=local` by default; auto-disable proxy outside Expo Go.
+
+**Follow-ups**
+- Rebuild dev client after scheme changes: `npx expo run:ios --no-build-cache --device "<device>"`.
+- Verify Google sign-in after rebuild; confirm access token returned.
+- Optionally run `npm run ci` before commits to validate lint/tests.

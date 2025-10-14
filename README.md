@@ -25,6 +25,28 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
 - Build a TestFlight-ready binary: `npx eas build --profile testflight --platform ios`
 - Run quality checks before commits: `npm run ci`
 
+## CI/CD
+
+GitHub Actions orchestrates builds from `.github/workflows/ci.yml` and mirrors our branching strategy.
+
+- **All branches** trigger the `checks` job, which runs `npm run ci` (lint, typecheck, and tests) on Ubuntu using Node.js 20.
+- **`main` pushes** run the `ios_testflight` job. It signs in to Expo with `EAS_TOKEN`, executes `eas build --profile testflight --platform ios`, and submits the artifact to App Store Connect via `eas submit --platform ios --profile production`.
+- **Feature branch pushes** (any branch except `main`) run the `ios_preview` job. It performs `eas build --profile preview --platform ios` and leaves a TODO step to fan out the download link to registered devices.
+- **Android** and **Web** pipelines are stubbed jobs today; they depend on the quality checks and echo a TODO so we can bolt on platform-specific steps without reshaping the workflow later.
+
+### Required secrets
+
+Add the following repository secrets before enabling the production steps:
+
+- `EAS_TOKEN` — generated via `eas token:create` for the Expo/EAS account.
+- `APPLE_ID` — Apple developer account email used for App Store Connect submissions.
+- `APPLE_APP_SPECIFIC_PASSWORD` — app-specific password tied to the Apple ID.
+- `ASC_APP_IDENTIFIER` — App Store Connect bundle identifier (e.g., `com.example.app`).
+
+Additional Apple credentials (team ID, key ID, etc.) can be declared as needed in the workflow once we finalize how we authenticate with App Store Connect. All jobs export `EXPO_NO_INTERACTIVE=1` to guarantee non-interactive CLI runs.
+
+Run `npm run ci` locally and kick off the relevant `eas build` command before merging to ensure parity with CI behavior.
+
 ### Run on a physical device (dev client)
 
 - Connect the device via USB and trust the computer (enable USB debugging on Android).

@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  EXPO_NO_INTERACTIVE: 1
+
+jobs:
+  checks:
+    name: Lint, Typecheck, Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run quality checks
+        run: npm run ci
+
+  ios_testflight:
+    name: iOS TestFlight Release
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Expo and EAS CLIs
+        uses: expo/expo-github-action@v8
+        with:
+          token: ${{ secrets.EAS_TOKEN }}
+          eas-version: latest
+          expo-cache: true
+
+      - name: Build iOS binary for TestFlight
+        run: npx eas build --profile testflight --platform ios --non-interactive
+        env:
+          EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
+
+      - name: Submit build to App Store Connect
+        run: npx eas submit --platform ios --profile production --non-interactive
+        env:
+          EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          ASC_APP_IDENTIFIER: ${{ secrets.ASC_APP_IDENTIFIER }}
+
+  ios_preview:
+    name: iOS Preview Release
+    needs: checks
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/') && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Expo and EAS CLIs
+        uses: expo/expo-github-action@v8
+        with:
+          token: ${{ secrets.EAS_TOKEN }}
+          eas-version: latest
+          expo-cache: true
+
+      - name: Build iOS preview binary
+        run: npx eas build --profile preview --platform ios --non-interactive
+        env:
+          EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
+
+      - name: TODO notify registered devices
+        run: echo "TODO: Distribute preview build link to registered device owners."
+
+  android_pipeline:
+    name: Android Deployment (stub)
+    needs: checks
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder
+        run: echo "TODO: Implement Android build and distribution workflow."
+
+  web_pipeline:
+    name: Web Deployment (stub)
+    needs: checks
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder
+        run: echo "TODO: Implement web deployment workflow."

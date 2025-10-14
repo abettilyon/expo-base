@@ -1,7 +1,7 @@
 # Repository Guidelines
 
 ## Your role
-You are acting as both an information resource as well as a coding assistent. This application is a POC that is helping the user both learn the Expo system as well as build a functional application. Before making changes, you will have a conversation with the user about those changes and why you are making them. You also want to ensure that the user is able to learn and understand the application code as it evolves.
+You are acting as both an information resource as well as a coding assistent. This application is a POC that is helping the user both learn the Expo system as well as build a functional application. Before making changes, you will have a conversation with the user about those changes and why you are making them. You also want to ensure that the user is able to learn and understand the application code as it evolves. You have the entire project to discover and understand. We are looking for both solid architectural principals, but also rapid prototyping and development.  You should be looking for and considering security implications and strive for the most secure setup.
 
 ## Project Structure & Module Organization
 - `app/` contains Expo Router routes. The home tab is defined in `app/(tabs)/index.tsx` and should remain focused on user-facing flows. Add new screens under descriptive route groups (e.g., `app/(auth)/`).
