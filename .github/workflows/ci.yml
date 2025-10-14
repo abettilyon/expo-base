@@ -62,12 +62,11 @@ jobs:
         run: eas build --profile testflight --platform ios --non-interactive
 
       - name: Submit build to App Store Connect
-        run: eas submit --platform ios --profile release --non-interactive --id "${APPLE_APP_IDENTIFIER}"
+        run: eas submit --platform ios --profile release --non-interactive --latest
         env:
           EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_IDENTIFIER: ${{ secrets.APPLE_APP_IDENTIFIER }}
 
   ios_preview:
     name: iOS Preview Release
