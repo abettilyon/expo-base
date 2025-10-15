@@ -46,7 +46,7 @@ GitHub Actions orchestrates builds from `.github/workflows/ci.yml` and mirrors o
 
 Add the following repository secrets before enabling the production steps:
 
-- `EAS_TOKEN` — generated via `eas token:create` for the Expo/EAS account.
+- `EAS_TOKEN` — generated via `npx eas token:create` for the Expo/EAS account (our GitHub Action installs the global `eas` binary and invokes it directly).
 - `APPLE_ID` — Apple developer account email used for App Store Connect submissions.
 - `APPLE_APP_SPECIFIC_PASSWORD` — app-specific password tied to the Apple ID.
 - `APPLE_TEAM_ID` — 10-character Apple Team identifier for the membership used to sign.

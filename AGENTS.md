@@ -17,6 +17,11 @@ You are acting as both an information resource as well as a coding assistent. Th
 - `npm run build:web` produces a static bundle in `dist/` and is used by CI.
 - `npm run ci` chains lint, typecheck, and unit tests for local validation before opening a PR.
 
+### Expo / EAS CLI Usage
+- Interactive local commands should use the unified Expo CLI (`npx expo …`). Examples: `npx expo login`, `npx expo whoami`, `npx expo build:status`.
+- For account management helpers (listing orgs, creating tokens) use the EAS CLI (`npx eas …`), which still supports flags like `npx eas whoami` and `npx eas token:create`.
+- When requesting agents or automation to log in, prefer the Expo CLI path (`npx expo login`) and fall back to `npx eas login` only if a command is missing in the new CLI.
+
 ## Coding Style & Naming Conventions
 - TypeScript is required; enable strict mode when adding new tsconfig rules.
 - Use functional components with hooks; avoid class components.
