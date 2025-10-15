@@ -1,125 +1,126 @@
-name: CI
-
-on:
-  push:
-  pull_request:
-
-env:
-  EXPO_NO_INTERACTIVE: 1
-
-jobs:
-  checks:
-    name: Lint, Typecheck, Test
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run quality checks
-        run: npm run ci
-
-  ios_testflight:
-    name: iOS TestFlight Release
-    needs: checks
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install Expo and EAS CLIs
-        uses: expo/expo-github-action@v8
-        with:
-          token: ${{ secrets.EAS_TOKEN }}
-          eas-version: latest
-          expo-cache: true
-
-      - name: Validate Google auth environment
-        run: |
-          set -euo pipefail
-          missing=0
-          required_vars=(
-            EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
-          )
-          for var in "${required_vars[@]}"; do
-            value="${!var:-}"
-            if [ -z "$value" ] || [ "$value" = "NOT-SET" ]; then
-              echo "::error title=Missing environment variable::$var must be provided for Google auth configuration."
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
-            exit 1
-          fi
-        env:
-          EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID }}
-
-      - name: Check for reusable TestFlight build
-        id: ios_testflight_build_check
-        # Reuse finished artifacts when the git commit matches to conserve EAS build minutes.
-        env:
-          EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
-        run: |
-          set -euo pipefail
-          latest_json=$(eas build:list \
-            --platform ios \
-            --profile testflight \
-            --status finished \
-            --limit 1 \
-            --json \
-            --non-interactive)
-          reuse_id=$(echo "$latest_json" | jq -r '.[0].id // empty')
-          reuse_commit=$(echo "$latest_json" | jq -r '.[0].gitCommitHash // empty')
-          if [ -n "$reuse_id" ] && [ "$reuse_commit" = "${GITHUB_SHA}" ]; then
-            echo "Found reusable TestFlight build ${reuse_id} for commit ${GITHUB_SHA}"
-            echo "reuse_build_id=${reuse_id}" >> "$GITHUB_OUTPUT"
-          else
-            echo "No reusable TestFlight build for ${GITHUB_SHA}; enqueueing a new build."
-            echo "reuse_build_id=" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Build iOS binary for TestFlight
-        if: steps.ios_testflight_build_check.outputs.reuse_build_id == ''
-        env:
-          EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          EXPO_APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          EXPO_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_APP_IDENTIFIER: ${{ secrets.APPLE_APP_IDENTIFIER }}
-          EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID }}
-        run: eas build --profile testflight --platform ios --non-interactive
-
-      - name: Submit build to App Store Connect
-        # Submit either the cached artifact or the build produced in this run.
-        run: |
-          if [ -n "${REUSE_BUILD_ID}" ]; then
-            echo "Submitting reusable TestFlight build ${REUSE_BUILD_ID}"
-            eas submit --platform ios --profile release --non-interactive --id "${REUSE_BUILD_ID}"
-          else
-            echo "Submitting latest TestFlight build from this run"
-            eas submit --platform ios --profile release --non-interactive --latest
-          fi
-        env:
-          EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_ASC_APP_ID: ${{ secrets.APPLE_ASC_APP_ID }}
-          REUSE_BUILD_ID: ${{ steps.ios_testflight_build_check.outputs.reuse_build_id }}
+# Workflow temporarily disabled before migration to expo-base.
+# name: CI
+#
+# on:
+#   push:
+#   pull_request:
+#
+# env:
+#   EXPO_NO_INTERACTIVE: 1
+#
+# jobs:
+#   checks:
+#     name: Lint, Typecheck, Test
+#     runs-on: ubuntu-latest
+#     steps:
+#       - name: Checkout repository
+#         uses: actions/checkout@v4
+#
+#       - name: Set up Node.js
+#         uses: actions/setup-node@v4
+#         with:
+#           node-version: 20
+#           cache: npm
+#
+#       - name: Install dependencies
+#         run: npm ci
+#
+#       - name: Run quality checks
+#         run: npm run ci
+#
+#   ios_testflight:
+#     name: iOS TestFlight Release
+#     needs: checks
+#     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+#     runs-on: ubuntu-latest
+#     steps:
+#       - name: Checkout repository
+#         uses: actions/checkout@v4
+#
+#       - name: Set up Node.js
+#         uses: actions/setup-node@v4
+#         with:
+#           node-version: 20
+#           cache: npm
+#
+#       - name: Install dependencies
+#         run: npm ci
+#
+#       - name: Install Expo and EAS CLIs
+#         uses: expo/expo-github-action@v8
+#         with:
+#           token: ${{ secrets.EAS_TOKEN }}
+#           eas-version: latest
+#           expo-cache: true
+#
+#       - name: Validate Google auth environment
+#         run: |
+#           set -euo pipefail
+#           missing=0
+#           required_vars=(
+#             EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
+#           )
+#           for var in "${required_vars[@]}"; do
+#             value="${!var:-}"
+#             if [ -z "$value" ] || [ "$value" = "NOT-SET" ]; then
+#               echo "::error title=Missing environment variable::$var must be provided for Google auth configuration."
+#               missing=1
+#             fi
+#           done
+#           if [ "$missing" -ne 0 ]; then
+#             exit 1
+#           fi
+#         env:
+#           EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID }}
+#
+#       - name: Check for reusable TestFlight build
+#         id: ios_testflight_build_check
+#         # Reuse finished artifacts when the git commit matches to conserve EAS build minutes.
+#         env:
+#           EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
+#         run: |
+#           set -euo pipefail
+#           latest_json=$(eas build:list \
+#             --platform ios \
+#             --profile testflight \
+#             --status finished \
+#             --limit 1 \
+#             --json \
+#             --non-interactive)
+#           reuse_id=$(echo "$latest_json" | jq -r '.[0].id // empty')
+#           reuse_commit=$(echo "$latest_json" | jq -r '.[0].gitCommitHash // empty')
+#           if [ -n "$reuse_id" ] && [ "$reuse_commit" = "${GITHUB_SHA}" ]; then
+#             echo "Found reusable TestFlight build ${reuse_id} for commit ${GITHUB_SHA}"
+#             echo "reuse_build_id=${reuse_id}" >> "$GITHUB_OUTPUT"
+#           else
+#             echo "No reusable TestFlight build for ${GITHUB_SHA}; enqueueing a new build."
+#             echo "reuse_build_id=" >> "$GITHUB_OUTPUT"
+#           fi
+#
+#       - name: Build iOS binary for TestFlight
+#         if: steps.ios_testflight_build_check.outputs.reuse_build_id == ''
+#         env:
+#           EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
+#           APPLE_ID: ${{ secrets.APPLE_ID }}
+#           EXPO_APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+#           EXPO_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+#           APPLE_APP_IDENTIFIER: ${{ secrets.APPLE_APP_IDENTIFIER }}
+#           EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID }}
+#         run: eas build --profile testflight --platform ios --non-interactive
+#
+#       - name: Submit build to App Store Connect
+#         # Submit either the cached artifact or the build produced in this run.
+#         run: |
+#           if [ -n "${REUSE_BUILD_ID}" ]; then
+#             echo "Submitting reusable TestFlight build ${REUSE_BUILD_ID}"
+#             eas submit --platform ios --profile release --non-interactive --id "${REUSE_BUILD_ID}"
+#           else
+#             echo "Submitting latest TestFlight build from this run"
+#             eas submit --platform ios --profile release --non-interactive --latest
+#           fi
+#         env:
+#           EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
+#           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+#           APPLE_ID: ${{ secrets.APPLE_ID }}
+#           APPLE_ASC_APP_ID: ${{ secrets.APPLE_ASC_APP_ID }}
+#           REUSE_BUILD_ID: ${{ steps.ios_testflight_build_check.outputs.reuse_build_id }}
