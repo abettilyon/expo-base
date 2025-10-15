@@ -49,8 +49,6 @@ type GoogleClientConfig = {
   clientId?: string;
 };
 
-type AuthEnvironment = 'local' | 'preview' | 'production';
-
 type RedirectUriOptions = Partial<AuthSessionRedirectUriOptions> & {
   projectNameForProxy?: string;
 };
@@ -65,16 +63,6 @@ type SuccessAuthResult = AuthSessionResult & {
 
 const isSuccessResult = (result: AuthSessionResult): result is SuccessAuthResult =>
   result.type === 'success';
-
-const parseAuthEnvironment = (): AuthEnvironment => {
-  const envValue = process.env.EXPO_PUBLIC_AUTH_ENV?.toLowerCase();
-
-  if (envValue === 'local' || envValue === 'preview' || envValue === 'production') {
-    return envValue;
-  }
-
-  return 'production';
-};
 
 const loadClientConfig = (): GoogleClientConfig => ({
   webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
@@ -134,10 +122,6 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
 
   const clientConfig = useMemo(loadClientConfig, []);
 
-  // Toggle the redirect flow with a single environment variable so the intent
-  // is obvious to anyone configuring the project.
-  const authEnvironment = useMemo(parseAuthEnvironment, []);
-
   const appOwnership = Constants.appOwnership ?? 'standalone';
 
   const getReversedClientId = useCallback((clientId?: string) => {
@@ -148,10 +132,8 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
     return `com.googleusercontent.apps.${clientId.replace(suffix, '')}`;
   }, []);
 
-  // Only use the Expo Auth Proxy when we explicitly ask for the "local" env and
-  // we're running on a native platform (the proxy is not needed on web).
-  const useProxy =
-    authEnvironment === 'local' && Platform.OS !== 'web' && appOwnership === 'expo';
+  // Expo Auth Proxy is no longer used; rely on native redirect URIs in standalone builds.
+  const useProxy = false;
 
   const iosRedirectScheme = useMemo(
     () => getReversedClientId(clientConfig.iosClientId),
@@ -165,7 +147,6 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
   const logDebug = useCallback(
     (message: string, extra?: Record<string, unknown>) => {
       const summary = {
-        env: authEnvironment,
         platform: Platform.OS,
         ownership: appOwnership,
         useProxy,
@@ -173,20 +154,11 @@ export function AuthProvider({ children }: PropsWithChildren<unknown>) {
       };
       console.log(`[auth] ${message}`, summary);
     },
-    [appOwnership, authEnvironment, useProxy]
+    [appOwnership, useProxy]
   );
 
-  useEffect(() => {
-    if (authEnvironment === 'local' && appOwnership !== 'expo' && Platform.OS !== 'web') {
-      logDebug('Auth proxy disabled because app is not running in Expo Go');
-    }
-  }, [appOwnership, authEnvironment, logDebug]);
-
-  // These values build the proxy URL (https://auth.expo.io/@owner/slug).
-  // Falling back keeps things working even if the optional env variables
-  // are not provided.
-  const expoOwner =
-    process.env.EXPO_PUBLIC_EXPO_OWNER ?? Constants.expoConfig?.owner ?? 'anonymous';
+  // These values build the proxy URL (https://auth.expo.io/@owner/slug) if the proxy is re-enabled.
+  const expoOwner = Constants.expoConfig?.owner ?? 'anonymous';
   const expoSlug = Constants.expoConfig?.slug ?? 'poc-app';
   // Ensure the proxy URL always contains the @username prefix expected by Expo.
   const ownerSegment = expoOwner.startsWith('@') ? expoOwner : `@${expoOwner}`;

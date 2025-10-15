@@ -94,10 +94,11 @@ Google sign-in requires OAuth client IDs created in Google Cloud and exposed to 
 2. Copy the client IDs into a `.env` file at the project root:
 
    ```env
-   EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=your_web_client_id
    EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=your_ios_client_id
-   EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID=your_android_client_id
-   EXPO_PUBLIC_GOOGLE_EXPO_CLIENT_ID=your_optional_expo_go_client_id
+   # Optional if you support additional platforms:
+   # EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=your_web_client_id
+   # EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID=your_android_client_id
+   # EXPO_PUBLIC_GOOGLE_EXPO_CLIENT_ID=your_expo_go_client_id
    ```
 
 3. Restart the Expo dev server (`npx expo start`) so the variables are picked up. When building in CI or EAS, set the same variables in your secret manager.

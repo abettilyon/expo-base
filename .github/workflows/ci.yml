@@ -52,6 +52,26 @@ jobs:
           eas-version: latest
           expo-cache: true
 
+      - name: Validate Google auth environment
+        run: |
+          set -euo pipefail
+          missing=0
+          required_vars=(
+            EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
+          )
+          for var in "${required_vars[@]}"; do
+            value="${!var:-}"
+            if [ -z "$value" ] || [ "$value" = "NOT-SET" ]; then
+              echo "::error title=Missing environment variable::$var must be provided for Google auth configuration."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+        env:
+          EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID }}
+
       - name: Build iOS binary for TestFlight
         env:
           EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
@@ -59,6 +79,7 @@ jobs:
           EXPO_APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           EXPO_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_IDENTIFIER: ${{ secrets.APPLE_APP_IDENTIFIER }}
+          EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID }}
         run: eas build --profile testflight --platform ios --non-interactive
 
       - name: Submit build to App Store Connect
@@ -94,10 +115,31 @@ jobs:
           eas-version: latest
           expo-cache: true
 
+      - name: Validate Google auth environment
+        run: |
+          set -euo pipefail
+          missing=0
+          required_vars=(
+            EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
+          )
+          for var in "${required_vars[@]}"; do
+            value="${!var:-}"
+            if [ -z "$value" ] || [ "$value" = "NOT-SET" ]; then
+              echo "::error title=Missing environment variable::$var must be provided for Google auth configuration."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+        env:
+          EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID }}
+
       - name: Build iOS preview binary
         run: eas build --profile preview --platform ios --non-interactive
         env:
           EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
+          EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID }}
 
       - name: TODO notify registered devices
         run: |
