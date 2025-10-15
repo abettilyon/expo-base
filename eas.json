@@ -24,6 +24,10 @@
     }
   },
   "submit": {
-    "release": {}
+    "release": {
+      "ios": {
+        "ascAppId": "$APPLE_ASC_APP_ID"
+      }
+    }
   }
 }
