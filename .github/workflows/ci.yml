@@ -72,7 +72,32 @@ jobs:
         env:
           EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID }}
 
+      - name: Check for reusable TestFlight build
+        id: ios_testflight_build_check
+        # Reuse finished artifacts when the git commit matches to conserve EAS build minutes.
+        env:
+          EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
+        run: |
+          set -euo pipefail
+          latest_json=$(eas build:list \
+            --platform ios \
+            --profile testflight \
+            --status finished \
+            --limit 1 \
+            --json \
+            --non-interactive)
+          reuse_id=$(echo "$latest_json" | jq -r '.[0].id // empty')
+          reuse_commit=$(echo "$latest_json" | jq -r '.[0].gitCommitHash // empty')
+          if [ -n "$reuse_id" ] && [ "$reuse_commit" = "${GITHUB_SHA}" ]; then
+            echo "Found reusable TestFlight build ${reuse_id} for commit ${GITHUB_SHA}"
+            echo "reuse_build_id=${reuse_id}" >> "$GITHUB_OUTPUT"
+          else
+            echo "No reusable TestFlight build for ${GITHUB_SHA}; enqueueing a new build."
+            echo "reuse_build_id=" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build iOS binary for TestFlight
+        if: steps.ios_testflight_build_check.outputs.reuse_build_id == ''
         env:
           EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -83,9 +108,18 @@ jobs:
         run: eas build --profile testflight --platform ios --non-interactive
 
       - name: Submit build to App Store Connect
-        run: eas submit --platform ios --profile release --non-interactive --latest
+        # Submit either the cached artifact or the build produced in this run.
+        run: |
+          if [ -n "${REUSE_BUILD_ID}" ]; then
+            echo "Submitting reusable TestFlight build ${REUSE_BUILD_ID}"
+            eas submit --platform ios --profile release --non-interactive --id "${REUSE_BUILD_ID}"
+          else
+            echo "Submitting latest TestFlight build from this run"
+            eas submit --platform ios --profile release --non-interactive --latest
+          fi
         env:
           EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_ASC_APP_ID: ${{ secrets.APPLE_ASC_APP_ID }}
+          REUSE_BUILD_ID: ${{ steps.ios_testflight_build_check.outputs.reuse_build_id }}

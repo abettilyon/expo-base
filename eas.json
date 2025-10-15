@@ -9,14 +9,14 @@
       "distribution": "internal",
       "channel": "development",
       "env": {
-        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "$EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID"
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "112152355629-bfkudq6lake9pbrueucbutph2j9f0evt.apps.googleusercontent.com"
       }
     },
     "preview": {
       "distribution": "internal",
       "channel": "preview",
       "env": {
-        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "$EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID"
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "112152355629-bfkudq6lake9pbrueucbutph2j9f0evt.apps.googleusercontent.com"
       }
     },
     "testflight": {
@@ -24,21 +24,21 @@
       "autoIncrement": true,
       "channel": "release",
       "env": {
-        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "$EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID"
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "112152355629-bfkudq6lake9pbrueucbutph2j9f0evt.apps.googleusercontent.com"
       }
     },
     "production": {
       "autoIncrement": true,
       "channel": "release",
       "env": {
-        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "$EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID"
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "112152355629-bfkudq6lake9pbrueucbutph2j9f0evt.apps.googleusercontent.com"
       }
     }
   },
   "submit": {
     "release": {
       "ios": {
-        "ascAppId": "$APPLE_ASC_APP_ID"
+        "ascAppId": "6753961640"
       }
     }
   }
